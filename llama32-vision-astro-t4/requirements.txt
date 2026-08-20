@@ -1,0 +1,50 @@
+# Llama-3.2-11B-Vision QLoRA on Colab T4
+#
+# 這份是版本組合的「對照表」，給本機或其他環境參考。
+# Colab 上請直接用 notebook 裡的 M0 那格 —— 在 Colab 跑 pip install -r
+# 會連 torch 一起重裝（Colab 的 torch 是配好 CUDA 的預裝版本，不要動它）。
+#
+# 三條規則：
+#   1. unsloth / unsloth_zoo 必須和 transformers 同一批，不能抓最新。
+#      要釘就全部釘，不釘就全部不釘 —— 半釘半不釘一定會壞。
+#   2. huggingface_hub 一定要有 < 1.0 上限。hub 1.0 把 HTTP 底層從 requests
+#      換成 httpx、例外類別改名，unsloth_zoo 接不住新的 RemoteEntryNotFoundError，
+#      載 processor 時會被一個本該忽略的 404 打死。
+#   3. 不要裝 xformers（Mllama 走 SDPA），也不要另外裝 triton（torch 自帶）。
+
+# ── 核心（版本必須綁在一起）─────────────────────────────────────────────
+unsloth==2025.9.1
+unsloth_zoo==2025.9.1
+transformers==4.56.2
+trl==0.22.2
+peft>=0.17,<0.18
+
+# ── 量化與訓練 ─────────────────────────────────────────────────────────
+bitsandbytes
+accelerate
+cut_cross_entropy
+
+# ── HF 生態（注意 hub 的上限）──────────────────────────────────────────
+huggingface_hub>=0.34.0,<1.0
+datasets>=3.4.1,<4.0.0
+hf_transfer
+sentencepiece
+protobuf
+
+# ── 評估與展示 ─────────────────────────────────────────────────────────
+evaluate
+rouge_score
+scikit-learn
+gradio
+
+# ── 資料處理與繪圖 ─────────────────────────────────────────────────────
+pandas
+numpy
+matplotlib
+Pillow
+tqdm
+
+# ── 不在這份清單裡（故意的）────────────────────────────────────────────
+# torch      Colab 預裝，本機請依 CUDA 版本自行安裝
+# xformers   Mllama 走 SDPA，不需要
+# triton     torch 自帶版本相符的一份，另外裝會蓋掉它
