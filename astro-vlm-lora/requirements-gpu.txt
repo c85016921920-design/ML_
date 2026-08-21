@@ -1,0 +1,23 @@
+# unsloth 專用，必須用 --no-deps 安裝：
+#
+#     uv pip install --no-deps -r requirements-gpu.txt
+#
+# 為什麼不放進 pyproject.toml 的 [train] extra：
+# unsloth_zoo 的套件 metadata 宣告依賴 mlx-lm（Apple Silicon 專用），
+# 而 mlx-lm 要求 transformers>=5.0.0。我們必須釘 transformers==4.56.2
+# （4.57+ 的 cache 重構會讓 Mllama 的 generate 掛在
+#  `StaticLayer object has no attribute max_batch_size`），
+# 兩者互斥，任何 resolver 都會失敗。
+#
+# 這不是我們的問題，是 unsloth 上游 metadata 過度宣告。
+# Colab 官方安裝片段用 `pip install --no-deps unsloth` 繞過同一件事。
+#
+# 這兩個版本是 2026-08-20 在 Colab T4 上實測跑通的組合，
+# 完整環境快照見 reports/results.md。
+
+unsloth==2026.8.18
+unsloth_zoo==2026.8.13
+
+# 不要裝 xformers：Mllama 走 PyTorch SDPA。基準執行的啟動橫幅印
+# `FA [Xformers = None. FA2 = False]`，證實它沒被用到。
+# 不要另外裝 triton：torch 自己就帶一個版本相符的。

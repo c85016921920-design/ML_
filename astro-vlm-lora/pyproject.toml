@@ -1,0 +1,100 @@
+[project]
+name = "astro-vlm-lora"
+version = "0.1.0"
+description = "QLoRA fine-tuning of Llama-3.2-11B-Vision for astronomy image captioning on a single T4"
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+license = { text = "MIT" }
+
+# 核心依賴：不含 GPU 套件，CI 裝得起來，資料/特徵/評估/測試全部能跑。
+dependencies = [
+    "pandas>=2.0",
+    "numpy>=1.26",
+    "pillow>=10.0",
+    "datasets>=3.4.1,<4.0.0",
+    "huggingface_hub>=0.34.0,<1.0",
+    "pyyaml>=6.0",
+    "evaluate>=0.4.1",
+    "rouge-score>=0.1.2",
+    "scikit-learn>=1.4",
+    "matplotlib>=3.8",
+    "mlflow>=2.14",
+    "tqdm>=4.66",
+]
+
+[project.optional-dependencies]
+# GPU 訓練。CI 不裝這組 —— GitHub Actions 免費 runner 沒有 GPU。
+#
+# 實測跑通的組合（2026-08-20, Colab T4，見 reports/results.md）：
+#   unsloth 2026.8.18 · unsloth_zoo 2026.8.13 · transformers 4.56.2
+#   trl 0.22.2 · torch 2.11.0+cu128 · triton 3.6.0
+#
+# 這裡用下限而非等號，因為 unsloth 和 unsloth_zoo 的版號**不是鎖在一起**的
+# （2026.8.18 對應的 zoo 是 2026.8.13），寫死任一邊都會讓 resolver 解不出來。
+# transformers 則必須釘死：4.57+ 的 cache 重構會讓 Mllama 的 generate 掛在
+# `StaticLayer object has no attribute max_batch_size`。
+# unsloth 與 unsloth_zoo **不在這裡**，見 requirements-gpu.txt。
+# 原因：unsloth_zoo 的 metadata 依賴 mlx-lm（macOS arm64 專用），
+# 而 mlx-lm 要求 transformers>=5.0.0，跟我們釘的 4.56.2 直接衝突，
+# 任何 resolver 都會解不出來。Colab notebook 用 `pip install --no-deps`
+# 繞過同一個問題，這裡照做。
+train = [
+    "torch>=2.4",
+    "transformers==4.56.2",
+    "trl==0.22.2",
+    "peft>=0.17",
+    "bitsandbytes>=0.43",
+    "accelerate>=0.34",
+    "sentencepiece",
+    "protobuf",
+    "hf_transfer",
+]
+serve = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "python-multipart>=0.0.9",
+    "gradio>=4.44",
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.12",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/astro_vlm"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+ignore = [
+    "E501",    # line length 交給 formatter
+    "RUF001",  # 全形標點在中文註解裡是正常的
+    "RUF002",
+    "RUF003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B011"]
+# B008「不要在參數預設值裡呼叫函式」對 FastAPI 是誤報 ——
+# `file: UploadFile = File(...)` 就是官方的依賴注入寫法。
+"src/astro_vlm/serving/api.py" = ["B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+markers = [
+    "gpu: 需要 CUDA GPU，CI 會跳過",
+    "slow: 慢速測試",
+]
+
+[tool.coverage.run]
+source = ["src/astro_vlm"]

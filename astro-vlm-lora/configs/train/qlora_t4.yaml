@@ -1,0 +1,52 @@
+train:
+  # 實測：Tesla T4 15 GB，30 步 783 秒（13.06 分鐘），峰值 9.99 GB。
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 4    # 有效 batch = 8
+  warmup_steps: 5
+
+  # 200 筆訓練資料 / 有效 batch 8 = 25 步/epoch。
+  # num_train_epochs 與 max_steps 二選一，max_steps 非 null 時優先。
+  num_train_epochs: 2
+  max_steps: null
+
+  learning_rate: 2.0e-4             # 比全量微調大十倍：LoRA 的 B 是零初始化
+  weight_decay: 0.01
+  lr_scheduler_type: linear
+  optim: adamw_8bit
+  max_length: 2048
+  logging_steps: 1
+
+  # ── loss 只算 assistant 那一段 ─────────────────────────────────────────
+  # 這個預設值是 false！UnslothVisionDataCollator 不會自動做 response-only
+  # masking。2026-08-20 的基準執行就是 false，實測只有 4.4% 的 token 被遮成
+  # -100，也就是模型連 prompt 一起學 —— 這正是 prompt 回音的成因之一。
+  # 詳見 reports/results.md「已知問題 2」。
+  train_on_responses_only: true
+
+  # ── 早停與驗證 ────────────────────────────────────────────────────────
+  eval_strategy: steps
+  eval_steps: 10
+  save_strategy: "no"
+  output_dir: outputs
+
+# ── smoke training（硬性規定 3：CI 必須綠燈）────────────────────────────
+# `make smoke` 用的設定。抽 1% 資料、2 步、CPU 上的 tiny stub 模型，
+# 目的是讓「資料 → 對話格式 → collator → trainer → 存檔」整條路每次 push
+# 都被執行到。它不驗證模型品質，只驗證管線沒有斷。
+smoke:
+  sample_frac: 0.01
+  min_samples: 4
+  max_steps: 2
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 1
+  use_stub_model: true    # 不下載 11B 權重，用 CPU 上的極小替身
+
+# ── 評估 ────────────────────────────────────────────────────────────────
+evaluate:
+  metrics: [bleu, rouge]
+  # 生成完一定要切掉 prompt 再 decode。
+  # model.generate 回傳的是「輸入 + 輸出」的完整序列，整條 decode 會把題目
+  # 一起算進 BLEU 的分子，length_ratio 會膨脹到 2 以上。
+  # 基準執行：切掉前 BLEU 0.0394 / ratio 2.235，切掉後 0.0808 / ratio 1.125。
+  strip_prompt: true
+  save_predictions: true

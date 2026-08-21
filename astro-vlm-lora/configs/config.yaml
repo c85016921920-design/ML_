@@ -1,0 +1,31 @@
+# 根設定檔。子設定用 include 組合進來，載入邏輯見 src/astro_vlm/config.py。
+#
+# 為什麼是純 YAML 而不是 Hydra：這個專案只有一組超參數要掃，
+# Hydra 的 multirun / sweep 用不到，多一個依賴不划算。
+# 要換 Hydra 只需要把 config.py 的 load_config 換掉，其餘程式碼不受影響。
+
+include:
+  - data/astronomy.yaml
+  - model/llama32_11b_vision.yaml
+  - train/qlora_t4.yaml
+
+# ── 硬性規定 2：隨機種子固定 ────────────────────────────────────────────
+# 這一個 seed 會被送進：資料切分、trainer、torch、numpy、python random。
+# 不要在程式碼裡另外寫死任何種子。
+seed: 3407
+
+paths:
+  data_dir: data/astronomy
+  models_dir: models
+  reports_dir: reports
+  figures_dir: reports/figures
+
+# ── 硬性規定 4：實驗必須追蹤 ────────────────────────────────────────────
+tracking:
+  backend: mlflow
+  experiment_name: astro-vlm-lora
+  # 用 SQLite 而不是 file:./mlruns —— MLflow 3.x 已把 filesystem backend
+  # 列為維護模式並直接拒絕啟動（"is in maintenance mode"）。
+  tracking_uri: sqlite:///mlflow.db
+  # 每次 train/eval 都會記錄：config 快照、git commit、套件版本、
+  # 訓練 loss 曲線、峰值 VRAM、BLEU/ROUGE、以及範例輸出。

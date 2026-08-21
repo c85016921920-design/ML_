@@ -1,0 +1,72 @@
+# ── 硬性規定 1：資料絕對不進 Git ────────────────────────────────────────
+# 資料用 `make data`（scripts/download.py）從 Hugging Face 重建。
+data/
+*.jpg
+*.jpeg
+*.png
+*.zip
+*.tar.gz
+data.json
+
+# ── 硬性規定 1：模型權重也不進 Git ──────────────────────────────────────
+models/
+outputs/
+lora_model/
+checkpoint-*/
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.gguf
+
+# 例外：reports/figures 下的圖表要進版控（EDA 產出，體積小）
+!reports/figures/*.png
+
+# ── 實驗追蹤 ────────────────────────────────────────────────────────────
+mlruns/
+mlartifacts/
+mlflow.db
+mlflow.db-journal
+wandb/
+.mlflow/
+
+# ── Python ──────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+build/
+dist/
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+
+# ── 測試與工具快取 ──────────────────────────────────────────────────────
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# ── Jupyter ─────────────────────────────────────────────────────────────
+.ipynb_checkpoints/
+
+# ── Hugging Face 快取 ───────────────────────────────────────────────────
+.cache/
+huggingface/
+
+# ── IDE / OS ────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+.claude/
+
+# ── Secrets ─────────────────────────────────────────────────────────────
+.env
+.env.local
+*.token

@@ -1,0 +1,46 @@
+model:
+  # 預量化的 4-bit repo。約 7.2 GB 下載，載入後佔 7.38 GB VRAM（T4 實測）。
+  # 也可以寫 "unsloth/Llama-3.2-11B-Vision-Instruct"，unsloth 的 mapper 會在
+  # load_in_4bit=True 時自動轉換，但寫死少一個變因。
+  name: unsloth/Llama-3.2-11B-Vision-Instruct-unsloth-bnb-4bit
+  load_in_4bit: true
+
+  # "unsloth" 模式用計算時間換記憶體。T4 上非開不可。
+  gradient_checkpointing: unsloth
+
+  # dtype 留空 = 讓 unsloth 自動偵測。
+  # T4 是 Turing (sm_75)，不支援 bfloat16，會自動選 float16，
+  # 啟動橫幅印 "Bfloat16 = FALSE" 是正常的。
+  dtype: null
+
+  # ── LoRA ──────────────────────────────────────────────────────────────
+  # 這組設定在 T4 上實測峰值 9.99 GB / 14.56 GB (68.6%)。
+  # OOM 時的退讓順序：finetune_vision_layers → false，然後 r → 8。
+  lora:
+    finetune_vision_layers: true
+    finetune_language_layers: true
+    finetune_attention_modules: true
+    finetune_mlp_modules: true
+    r: 16
+    lora_alpha: 16      # 經驗法則：alpha >= r
+    lora_dropout: 0.0
+    bias: none
+    use_rslora: false
+
+# ── 提示詞與生成 ────────────────────────────────────────────────────────
+inference:
+  instruction: "You are an expert astronomer. Describe accurately what you see in this image."
+
+  # content 的順序：image 在前、text 在後。
+  # Mllama 的 chat template 照 list 順序展開，不會重排，所以訓練端和推論端
+  # 的 <|image|> 必須落在同一個位置，否則 cross-attention mask 不一樣。
+  # tests/test_conversation.py::test_train_and_infer_image_position_match 會守住這件事。
+  image_first: true
+
+  # captioning 要的是準確而不是創意，預設 greedy。
+  # do_sample 一定要明寫 —— temperature / top_p / min_p 只有在
+  # do_sample=True 時才有作用，否則會被默默忽略。
+  max_new_tokens: 128
+  do_sample: false
+  temperature: 0.0
+  min_p: 0.0
