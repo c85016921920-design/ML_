@@ -147,9 +147,13 @@ astro-vlm-lora/
 ├── notebooks/01_eda.ipynb      # 只做 EDA，不含訓練邏輯
 ├── reports/                    # results.md + figures/
 ├── scripts/download.py
-├── requirements-gpu.txt        # unsloth（必須 --no-deps，原因寫在檔案裡）
-└── .github/workflows/ci.yml
+└── requirements-gpu.txt        # unsloth（必須 --no-deps，原因寫在檔案裡）
 ```
+
+CI 的 workflow 放在**外層 repo 的根目錄**（`../.github/workflows/ci.yml`），
+不在本資料夾內 —— GitHub Actions 只讀取 repository 根目錄的 `.github/workflows/`，
+放在子目錄裡永遠不會被觸發。該檔已設 `working-directory: astro-vlm-lora`
+與 `paths: ["astro-vlm-lora/**"]`，只有這個專案有改動時才跑。
 
 ## 六項硬性規定的落實狀況
 
