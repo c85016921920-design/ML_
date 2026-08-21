@@ -1,6 +1,9 @@
 # ── 硬性規定 1：資料絕對不進 Git ────────────────────────────────────────
 # 資料用 `make data`（scripts/download.py）從 Hugging Face 重建。
-data/
+#
+# 前置斜線很重要：寫 `data/` 會匹配**任何層級**的 data 目錄，
+# 連 src/astro_vlm/data/ 和 configs/data/ 都會被排除掉 —— 那是原始碼。
+/data/
 *.jpg
 *.jpeg
 *.png
@@ -9,9 +12,10 @@ data/
 data.json
 
 # ── 硬性規定 1：模型權重也不進 Git ──────────────────────────────────────
-models/
-outputs/
-lora_model/
+# 同樣要錨定根目錄，否則 src/astro_vlm/models/ 會被吃掉。
+/models/
+/outputs/
+/lora_model/
 checkpoint-*/
 *.safetensors
 *.bin

@@ -197,3 +197,37 @@ def test_no_data_or_models_tracked_by_git():
         or f.endswith((".jpg", ".jpeg", ".safetensors", ".bin", ".pt", ".gguf"))
     ]
     assert not bad, "這些檔案不該進版控：\n" + "\n".join(bad)
+
+
+def test_all_source_modules_are_tracked_by_git():
+    """.gitignore 不可以把原始碼一起排除掉。
+
+    第一次提交時 `.gitignore` 寫的是 `data/` 和 `models/`（沒有前置斜線），
+    gitignore 的規則是「匹配任何層級的同名目錄」，於是
+    src/astro_vlm/data/、src/astro_vlm/models/、configs/data/ 全部
+    被靜靜排除，commit 少了 9 個檔案而且沒有任何警告。
+
+    修法是錨定根目錄（/data/、/models/）。這條測試守住它不再發生。
+    """
+    import subprocess
+
+    out = subprocess.run(
+        ["git", "ls-files"], cwd=REPO_ROOT, capture_output=True, text=True, check=False
+    )
+    tracked = {line.strip() for line in out.stdout.splitlines() if line.strip()}
+
+    required = [
+        "src/astro_vlm/data/split.py",
+        "src/astro_vlm/data/download.py",
+        "src/astro_vlm/data/validate.py",
+        "src/astro_vlm/models/train.py",
+        "src/astro_vlm/models/evaluate.py",
+        "src/astro_vlm/models/infer.py",
+        "src/astro_vlm/models/load.py",
+        "src/astro_vlm/models/stub.py",
+        "configs/data/astronomy.yaml",
+    ]
+    missing = [f for f in required if f not in tracked]
+    assert not missing, (
+        "這些原始碼沒有進版控，多半是 .gitignore 的規則沒錨定根目錄：\n" + "\n".join(missing)
+    )

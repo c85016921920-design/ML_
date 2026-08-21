@@ -1,0 +1,41 @@
+data:
+  # 硬性規定 1：資料不進 Git。用 `make data` 從這個 repo 重建。
+  hf_repo: AIOmarRehan/space-multimodal-dataset
+  hf_split: train
+
+  # 落地後的磁碟結構（paths.data_dir 之下）：
+  #   data.json      [{"image_id", "text", "image": "images/001.jpg"}, ...]
+  #   images/001.jpg ...
+  manifest_name: data.json
+  images_subdir: images
+  jpeg_quality: 95
+
+  # ── 清洗 ──────────────────────────────────────────────────────────────
+  # aggressive = 原專案的做法：全小寫、殺掉所有非字母字元。
+  #              它會把 "wide-angle" 變成 "wideangle"（造出不存在的字），
+  #              而且等於教模型「不准用大寫、標點、數字」。
+  # conservative = 只正規化空白，保留大小寫與標點。
+  # none = 完全不動。
+  #
+  # 預設用 aggressive 以重現 reports/results.md 裡的基準數字；
+  # 要做清洗策略對照（作業 B2）就改這一行。
+  cleaning: aggressive
+  drop_duplicate_captions: true
+
+  # ── 切分 ──────────────────────────────────────────────────────────────
+  # 80 / 10 / 10。切分後會做 guardrail 檢查，見 tests/test_no_leakage.py。
+  split:
+    test_size: 0.2      # 先切出 20%
+    valid_ratio: 0.5    # 再把那 20% 對半切成 valid / test
+    stratify_by: label  # 依 M3-2 推斷出的類別分層；設 null 則純隨機
+
+  # ── 標籤推斷 ──────────────────────────────────────────────────────────
+  # 這些標籤是從 caption 文字「猜」出來的，不是資料集自帶的。
+  # 只用於分層切分與 EDA，不是訓練目標。規則順序有意義（if-elif 鏈）。
+  label_rules:
+    - { label: Earth,      any: [earth],               none: [] }
+    - { label: Mars,       any: [mars],                none: [rover] }
+    - { label: Hubble,     any: [hubble],              none: [] }
+    - { label: "Milky Way", any: [milky],              none: [] }
+    - { label: "Mars Rover", any: [rover, laboratory], none: [] }
+  label_default: Unknown
